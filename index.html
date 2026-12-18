@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b19">
+<meta name="description" content="Parcel Protocol: Rush Hour — a neon delivery arcade game. Collect cargo, dodge hazards and deliver to the right district.">
+<title>PARCEL PROTOCOL: RUSH HOUR</title>
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+<style>
+:root{--ink:#f4f7ff;--muted:#a7b5d8;--cyan:#54f4e8;--pink:#ff5ca8;--gold:#ffd76a}
+*{box-sizing:border-box}button{font:inherit}button:focus-visible{outline:3px solid #fff;outline-offset:3px}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b19;color:var(--ink);font-family:Inter,ui-rounded,system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#1a2851,#080b19 68%)}
+#gameWrap{position:relative;width:min(100vw,calc(100vh * 1.7778));height:min(100vh,calc(100vw * .5625));min-height:300px;overflow:hidden;background:#080d20;border:1px solid #29365e;box-shadow:0 24px 90px #0009}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;padding:clamp(9px,1.7vw,18px);gap:8px;pointer-events:none}
+.hudGroup{display:flex;gap:7px;align-items:flex-start}.chip{background:#0b1430dc;border:1px solid #52628a;border-radius:12px;padding:7px 11px;box-shadow:0 5px 18px #0005;backdrop-filter:blur(8px);font-size:clamp(10px,1.35vw,14px);font-weight:900;letter-spacing:.04em;min-width:65px}
+.chip small{display:block;color:#8fa2d2;font-size:.66em;letter-spacing:.13em;margin-bottom:2px}
+#pause,#sound{pointer-events:auto;border:1px solid #52628a;border-radius:12px;background:#0b1430dc;color:white;font-weight:900;padding:9px 11px;cursor:pointer}
+#cargoBar{position:absolute;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:none}
+.slot{width:23px;height:23px;border-radius:7px;border:1px solid #66769c;background:#0b1430c9;box-shadow:0 3px 9px #0006}
+#toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-8px);opacity:0;padding:9px 15px;border-radius:999px;border:1px solid #62739c;background:#101a36ee;font-size:13px;font-weight:1000;letter-spacing:.05em;white-space:nowrap;transition:.2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,#060a18b8,#060a18eb)}
+.panel{width:min(92%,520px);padding:clamp(18px,3.7vw,32px);border-radius:25px;border:1px solid #52658f;background:linear-gradient(145deg,#17264bf5,#0d1630f7);box-shadow:0 25px 90px #000b;text-align:center;position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;width:250px;height:250px;border-radius:50%;background:#54f4e81c;filter:blur(22px);right:-130px;top:-150px}
+.kicker{font-size:10px;letter-spacing:.28em;color:var(--cyan);font-weight:1000}
+.logo{font-weight:1000;letter-spacing:-.065em;line-height:.91;font-size:clamp(35px,7vw,65px);text-transform:uppercase;text-shadow:0 4px #17204a,0 0 25px #54f4e855;position:relative}
+.logo span{color:var(--gold)}.desc{color:#c1cceb;line-height:1.55;font-size:clamp(12px,1.65vw,15px);max-width:420px;margin:16px auto 18px}
+.primary{border:0;border-radius:14px;padding:14px 25px;background:linear-gradient(100deg,#54f4e8,#b2ff9b);color:#071326;font-size:15px;font-weight:1000;letter-spacing:.08em;cursor:pointer;box-shadow:0 6px 0 #238f91,0 12px 25px #42e6d444}
+.primary:active{transform:translateY(3px);box-shadow:0 3px 0 #238f91}
+.help{font-size:11px;color:#91a4d2;line-height:1.65;margin-top:14px}
+#shopOpen{margin:12px 0 0 8px;border:1px solid #86f5e7aa;border-radius:14px;padding:13px 18px;background:#122a43;color:#bffcf4;font-weight:1000;letter-spacing:.06em;cursor:pointer}
+#shopView{display:none;position:relative;z-index:2;text-align:left}
+#shopView h2{margin:6px 0;color:#f6ffff;text-align:center;font-size:clamp(22px,4vw,30px)}
+#shopBalance{text-align:center;color:#ffdf82;font-weight:1000;margin:8px 0 14px}
+.shopGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:min(48vh,310px);overflow:auto;padding:2px}
+.shopItem{border:1px solid #91b5d866;border-radius:14px;padding:11px;background:#09182dcc;min-width:0}
+.shopItem strong{display:block;font-size:13px}.shopItem p{margin:5px 0 9px;color:#b8cbe1;font-size:11px;line-height:1.35;min-height:30px}
+.shopItem button,.shopBack{border:1px solid #80e9df88;border-radius:10px;padding:8px 10px;background:#173b4b;color:#d8fffa;font-weight:900;cursor:pointer;width:100%;font-size:11px}
+.shopBack{display:block;width:auto;margin:13px auto 0;padding:10px 20px}
+.shopItem button:disabled{opacity:.5;cursor:default}
+@media(max-width:440px){.shopGrid{grid-template-columns:1fr;max-height:42vh}.shopItem p{min-height:0}}
+#mobile{position:absolute;bottom:12px;left:0;right:0;display:none;justify-content:space-between;padding:0 15px;pointer-events:none}
+.touch{pointer-events:auto;width:58px;height:52px;border:1px solid #a4b4df66;border-radius:16px;background:#142247cc;color:white;font-size:22px;font-weight:900;backdrop-filter:blur(8px)}
+.touch.boost{width:82px;color:#ffe27b;font-size:12px;letter-spacing:.06em}
+@media(pointer:coarse){#mobile{display:flex}}
+@media(max-width:560px){#gameWrap{width:100vw;height:100vh;border:0}.chip{padding:6px 8px;min-width:52px}#cargoBar{top:67px}}
+</style>
+
+<style id="polish-v3">
+:root{--ink:#f7fbff;--muted:#a9bad8;--cyan:#71f7e8;--pink:#ff6c9f;--gold:#ffd477}
+html,body{background:#07101e}
+body{background:radial-gradient(ellipse at 50% -10%,#263d68 0%,#101d36 42%,#060c17 100%);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#gameWrap{border:1px solid #60799d66;border-radius:18px;box-shadow:0 28px 100px #000b,0 0 0 1px #ffffff0a;isolation:isolate}
+#game{image-rendering:auto}
+#hud{padding:calc(clamp(10px,1.7vw,20px) + var(--safe-area-inset-top,0px)) calc(clamp(10px,1.7vw,20px) + var(--safe-area-inset-right,0px)) 0 calc(clamp(10px,1.7vw,20px) + var(--safe-area-inset-left,0px));gap:10px}
+.hudGroup{gap:8px}
+.chip{min-width:78px;padding:9px 13px;border:1px solid #b7d4ff2a;border-radius:14px;background:linear-gradient(145deg,#132746ed,#0b172be8);box-shadow:0 8px 24px #0005,inset 0 1px #ffffff12;backdrop-filter:blur(12px);font-size:clamp(11px,1.35vw,14px);letter-spacing:.06em}
+.chip small{color:#91a9cb;font-size:.64em;letter-spacing:.16em}
+#pause,#sound{min-width:42px;min-height:40px;border:1px solid #b7d4ff3b;border-radius:13px;background:linear-gradient(145deg,#183354ed,#0b172be8);box-shadow:0 6px 18px #0004;color:#f4fbff;font-size:16px}
+#pause:focus-visible,#sound:focus-visible,.primary:focus-visible,.touch:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cargoBar{top:82px;gap:7px;padding:7px 10px;border:1px solid #c4d8ff22;border-radius:14px;background:#09182dcc;box-shadow:0 8px 20px #0004;backdrop-filter:blur(8px)}
+.slot{width:26px;height:26px;border-radius:8px;border:1px solid #c9dcff4d;background:#13243d}
+#toast{top:24%;padding:10px 17px;border:1px solid #d5e8ff55;background:linear-gradient(135deg,#122b49f5,#101a30f5);box-shadow:0 12px 35px #0007;font-size:clamp(11px,1.5vw,14px);letter-spacing:.08em}
+.panel{border:1px solid #a8c9ee55;background:linear-gradient(145deg,#1b3658f7,#0b1930fa 72%);box-shadow:0 28px 90px #000c,inset 0 1px #ffffff1a;border-radius:28px}
+.panel:after{content:"";position:absolute;inset:auto -12% -55% -12%;height:65%;background:radial-gradient(ellipse,#62e9df18,transparent 68%);pointer-events:none}
+.kicker{font-size:10px;letter-spacing:.24em}
+.logo{font-size:clamp(34px,6.7vw,62px);text-shadow:0 4px #0c1830,0 0 30px #65f5e833}
+.desc{color:#d0def2;max-width:410px}
+.primary{position:relative;z-index:1;min-width:190px;border-radius:15px;background:linear-gradient(105deg,#7df5e6,#c5ffb1);box-shadow:0 5px 0 #369e98,0 12px 26px #54dfc533;transition:transform .12s,filter .12s}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.help{color:#a9bddb}
+#mobile{bottom:max(14px,var(--safe-area-inset-bottom,0px));padding-left:max(16px,var(--safe-area-inset-left,0px));padding-right:max(16px,var(--safe-area-inset-right,0px))}
+.touch{width:62px;height:56px;border:1px solid #c5e1ff66;border-radius:18px;background:linear-gradient(145deg,#24466be8,#112440e8);box-shadow:0 7px 20px #0006,inset 0 1px #ffffff22;backdrop-filter:blur(10px)}
+.touch:active{transform:translateY(2px);filter:brightness(1.2)}
+.touch.boost{width:92px;background:linear-gradient(145deg,#5b4c24ed,#2a291eea);color:#ffe28c;border-color:#ffe28c77}
+@media(max-width:700px){#mobile{display:flex}#gameWrap{width:100vw;height:100dvh;min-height:300px;border:0;border-radius:0}.chip{min-width:61px;padding:7px 9px}#cargoBar{top:72px}.panel{width:min(92%,470px)}}
+@media(min-width:701px){#mobile{display:none}}
+body.mobile-device #mobile{display:flex}
+body.mobile-device #gameWrap{width:100vw;height:100dvh;border:0;border-radius:0}
+@media(prefers-reduced-motion:reduce){.primary{transition:none}#toast{transition:none}}
+</style>
+
+<link rel="stylesheet" href="styles.css">
+<style>
+#adActions{display:none;position:relative;z-index:2;width:min(100%,360px);margin:10px auto 0;gap:8px;flex-direction:column}
+.adChoice{width:100%;min-height:44px;border:1px solid #b7d4ff55;border-radius:13px;padding:11px 16px;background:linear-gradient(105deg,#193a58,#142846);color:#f3fbff;font-weight:1000;letter-spacing:.045em;cursor:pointer;box-shadow:0 5px 16px #0004}
+.adChoice:hover:not(:disabled){filter:brightness(1.18);transform:translateY(-1px)}
+.adChoice:disabled{opacity:.55;cursor:wait}
+.adChoice:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>\n</head>
+<body>
+<div id="gameWrap">
+<canvas id="game" role="img" aria-label="Parcel Protocol: Rush Hour gameplay area"></canvas>
+<div id="hud">
+ <div class="hudGroup">
+  <div class="chip"><small>SCORE</small><span id="score">00000</span></div>
+  <div class="chip"><small>BEST</small><span id="best">00000</span></div>
+ </div>
+ <div class="hudGroup">
+  <div class="chip"><small>HULL</small><span id="hull">♥ ♥ ♥</span></div>
+  <button id="sound" aria-label="Toggle sound">♫</button><button id="pause" aria-label="Pause game">Ⅱ</button>
+ </div>
+</div>
+<div id="cargoBar" aria-label="Cargo slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+<div id="toast"></div>
+<div id="mobile">
+ <button class="touch" id="left" aria-label="Move left">◀</button>
+ <button class="touch boost" id="boost">⚡ BOOST</button>
+ <button class="touch" id="right" aria-label="Move right">▶</button>
+</div>
+<div id="overlay">
+ <div class="panel">
+  <div class="kicker">THE COLOUR-MATCH DELIVERY CHALLENGE</div>
+  <div class="logo">PARCEL<br><span>PROTOCOL</span><br>RUSH HOUR</div>
+  <p class="desc" id="desc">A city-wide delivery rush. Load up to three parcels, weave through traffic, and steer through the gate that matches the parcel at the front of your queue.</p>
+  <button class="primary" id="play">START YOUR SHIFT</button>
+  <div id="adActions" aria-live="polite">
+   <button class="adChoice" id="watchRevive" type="button">▶ WATCH AD · REVIVE</button>
+   <button class="adChoice" id="buyRevive" type="button">REVIVE · 500 CR</button>
+  </div>
+  <button id="shopOpen" type="button">🛒 GARAGE / SHOP</button>
+  <section id="shopView" aria-label="In-game shop"><h2>DELIVERY GARAGE</h2><div id="shopBalance">0 CREDITS</div><div class="shopGrid" id="shopGrid"></div><button class="shopBack" id="shopBack" type="button">BACK TO MENU</button></section>
+  <div class="help" id="help">← → or A / D to steer · SPACE to boost · P to pause<br>Match the front parcel to the gate colour. Avoid roadblocks!<br>Mobile: tap the lane arrows and BOOST.</div>
+ </div>
+</div>
+</div>
+<script>
+(()=>{"use strict";
+const canvas=document.getElementById("game"),c=canvas.getContext("2d"),wrap=document.getElementById("gameWrap");
+const $=id=>document.getElementById(id),overlay=$("overlay"),scoreUI=$("score"),bestUI=$("best"),hullUI=$("hull"),toast=$("toast");
+const COLORS=[{n:"CITRUS",hex:"#ffd76a"},{n:"BERRY",hex:"#ff5ca8"},{n:"MINT",hex:"#54f4e8"},{n:"GRAPE",hex:"#a98bff"}];
+function readBest(){try{return Math.max(0,Number(localStorage.getItem("pp_best"))||0)}catch(e){return 0}}
+function writeBest(v){try{localStorage.setItem("pp_best",String(v))}catch(e){}}
+let w=960,h=540,dpr=1,state="menu",last=0,score=0,best=readBest(),hull=3,level=1,speed=260,road=0,spawn=0,checkpoint=0,gate=null,gateSpawn=0,shake=0,boost=0,boostCooldown=0,combo=0,comboClock=0;
+let lane=1,px=0,py=0,objects=[],particles=[],cargo=[],buildings=[],stars=[],sound=true,audio=null,sdkReady=false,sdkActive=false,sdkMuted=false,adMuted=false,adBusy=false,completedRuns=0,deviceType="desktop",ambient=0;
+const SHOP_SKINS=[
+ {id:"mint",name:"Courier Mint",price:0,color:["#c6fff1","#64e8d8","#259a9d"],desc:"Your standard fleet van."},
+ {id:"sunset",name:"Sunset Racer",price:350,color:["#ffe0a6","#ff9b55","#d84b55"],desc:"A warm, high-visibility paint job."},
+ {id:"berry",name:"Berry Bolt",price:550,color:["#ffd0e8","#ff6caa","#a92f75"],desc:"A bright berry delivery finish."},
+ {id:"ultraviolet",name:"Ultraviolet",price:800,color:["#e0d3ff","#a98bff","#5942ad"],desc:"A premium electric-purple look."}
+];
+function readShop(){try{return JSON.parse(localStorage.getItem("pp_shop")||"{}")}catch(e){return {}}}
+const shopData=Object.assign({credits:0,owned:["mint"],equipped:"mint",boostLevel:0},readShop());
+shopData.credits=Math.max(0,Number(shopData.credits)||0);if(!Array.isArray(shopData.owned))shopData.owned=["mint"];if(!shopData.owned.includes("mint"))shopData.owned.push("mint");
+function saveShop(){try{localStorage.setItem("pp_shop",JSON.stringify(shopData))}catch(e){}}
+function addCredits(n){shopData.credits+=n;saveShop();updateShopBalance()}
+function updateShopBalance(){const el=$("shopBalance");if(el)el.textContent=`${shopData.credits} CREDITS`}
+function renderShop(){
+ updateShopBalance();const grid=$("shopGrid");if(!grid)return;
+ const skinCards=SHOP_SKINS.map(item=>{const owned=shopData.owned.includes(item.id),equipped=shopData.equipped===item.id;const action=equipped?"EQUIPPED":owned?"EQUIP":`BUY · ${item.price} CR`;return `<article class="shopItem"><strong>${item.name}</strong><p>${item.desc}</p><button type="button" data-skin="${item.id}" ${equipped?"disabled":""}>${action}</button></article>`}).join("");
+ const nextBoost=shopData.boostLevel<3?250+shopData.boostLevel*250:null;
+ const boostCard=`<article class="shopItem"><strong>Turbo Capacitor · Lv ${shopData.boostLevel}/3</strong><p>Increase each boost's duration by 0.25 seconds per level.</p><button type="button" data-upgrade="boost" ${nextBoost===null?"disabled":""}>${nextBoost===null?"MAX LEVEL":`UPGRADE · ${nextBoost} CR`}</button></article>`;
+ grid.innerHTML=skinCards+boostCard;
+}
+function openShop(){if(adBusy)return;shopReturnState=state;state="shop";sdkStop();$("shopView").style.display="block";document.querySelector(".kicker").style.display="none";document.querySelector(".logo").style.display="none";$("desc").style.display="none";$("play").style.display="none";$("shopOpen").style.display="none";$("help").style.display="none";$("shopBack").textContent=shopReturnState==="menu"||shopReturnState==="over"?"BACK":"RESUME SHIFT";renderShop();overlay.style.display="grid"}
+let shopReturnState="menu";
+function closeShop(){ $("shopView").style.display="none";document.querySelector(".kicker").style.display="";document.querySelector(".logo").style.display="";$("desc").style.display="";$("play").style.display="";$("shopOpen").style.display="";$("help").style.display="";if(shopReturnState==="play"){state="play";overlay.style.display="none";last=performance.now();sdkStart()}else if(shopReturnState==="pause"){state="pause";overlay.style.display="grid";document.querySelector(".logo").innerHTML="SHIFT<br><span>PAUSED</span>";$("desc").textContent="Your delivery run is on hold. Your cargo and combo are safe.";$("play").textContent="RESUME SHIFT";$("play").onclick=resume}else{state=shopReturnState;overlay.style.display="grid";}}
+function shopPurchase(button){const skinId=button.dataset.skin;if(skinId){const item=SHOP_SKINS.find(x=>x.id===skinId);if(!item)return;if(shopData.owned.includes(skinId)){shopData.equipped=skinId;say(`${item.name.toUpperCase()} EQUIPPED`)}else if(shopData.credits>=item.price){shopData.credits-=item.price;shopData.owned.push(skinId);shopData.equipped=skinId;say(`${item.name.toUpperCase()} UNLOCKED`);beep(880,.12,"triangle")}else{say("NOT ENOUGH CREDITS");beep(170,.1,"square");return}saveShop();renderShop();return}
+ if(button.dataset.upgrade==="boost"){const cost=250+shopData.boostLevel*250;if(shopData.boostLevel>=3)return;if(shopData.credits<cost){say("NOT ENOUGH CREDITS");return}shopData.credits-=cost;shopData.boostLevel++;saveShop();renderShop();say("TURBO CAPACITOR UPGRADED");beep(880,.12,"triangle")}}
+
+bestUI.textContent=fmt(best);
+function fmt(v){return String(Math.floor(v)).padStart(5,"0")}
+// Road geometry is perspective-based: every lane position is derived from the
+// same trapezoid used by drawRoad(), so traffic stays centered on the asphalt.
+function roadGeometryAt(y){
+ const hz=h*.13, bottom=h*1.04;
+ const t=Math.max(0,Math.min(1,(y-hz)/(bottom-hz)));
+ const left=w*(.205+(.02-.205)*t);
+ const laneWidth=w*(.197+(.32-.197)*t);
+ return {left,laneWidth,center:i=>left+laneWidth*(i+.5)};
+}
+function laneXAt(i,y){return roadGeometryAt(y).center(i)}
+function laneWidthAt(y){return roadGeometryAt(y).laneWidth}
+function laneX(i){return laneXAt(i,py||h*.79)}
+function resize(){let r=wrap.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);w=r.width;h=r.height;canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);py=h*.79;px=laneX(lane);stars=Array.from({length:65},()=>({x:Math.random()*w,y:Math.random()*h,s:Math.random()*2+.4,a:Math.random()*.45+.12}));buildings=Array.from({length:16},(_,i)=>({side:i%2,x:i%2?w*.84:w*.04,y:Math.random()*h,ht:35+Math.random()*65,seed:i}));}
+addEventListener("resize",resize);resize();
+function beep(f=500,d=.07,type="sine",v=.03){if(!sound||sdkMuted||adMuted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();let o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function sdkStart(){
+ if(!sdkReady||sdkActive)return;
+ try{window.CrazyGames?.SDK?.game?.gameplayStart?.();sdkActive=true}catch(e){}
+}
+function sdkStop(){
+ if(!sdkReady||!sdkActive)return;
+ try{window.CrazyGames?.SDK?.game?.gameplayStop?.();sdkActive=false}catch(e){}
+}
+function setAdBusy(busy,message="Connecting to ad…"){
+ adBusy=busy;
+ const ids=["play","shopOpen","watchRevive","buyRevive","shopBack"];
+ ids.forEach(id=>{const el=$(id);if(el)el.disabled=busy});
+ if(busy){
+  state="ad";
+  sdkStop();
+  adMuted=true;
+  try{if(audio&&audio.state==="running")audio.suspend()}catch(e){}
+  if(message)$("desc").textContent=message;
+ }else{
+  adMuted=false;
+  try{if(audio&&audio.state==="suspended"&&sound&&!sdkMuted)audio.resume()}catch(e){}
+ }
+}
+function finishAdRequest(){
+ setAdBusy(false);
+ state="over";
+}
+function revivePlayer(source){
+ if(adBusy)setAdBusy(false);
+ state="play";
+ hull=1;
+ hullUI.textContent="♥";
+ // Clear nearby traffic so a successful revive cannot cause an immediate hit.
+ objects=objects.filter(o=>Math.abs(o.y-py)>125);
+ gate=null;
+ shake=0;
+ overlay.style.display="none";
+ $("play").disabled=false;
+ $("watchRevive").disabled=false;
+ $("buyRevive").disabled=false;
+ last=performance.now();
+ sdkStart();
+ say(source==="ad"?"REVIVE GRANTED · GOOD LUCK!":"REVIVE PURCHASED · GOOD LUCK!");
+ particle(px,py,"#54f4e8",26);
+ beep(880,.16,"triangle");
+}
+function requestRewardedRevive(){
+ if(adBusy||state!=="over")return;
+ const ad=window.CrazyGames?.SDK?.ad;
+ if(!sdkReady||typeof ad?.requestAd!=="function"){
+  say("REWARDED ADS NOT AVAILABLE");
+  return;
+ }
+ setAdBusy(true,"Your shift is paused while the optional reward ad loads.");
+ let settled=false;
+ const restore=(success)=>{
+  if(settled)return;
+  settled=true;
+  finishAdRequest();
+  if(success)revivePlayer("ad");
+  else say("NO AD AVAILABLE · NO REWARD GRANTED");
+ };
+ try{
+  ad.requestAd("rewarded",{
+   adStarted:()=>{adMuted=true;try{if(audio&&audio.state==="running")audio.suspend()}catch(e){}},
+   adFinished:()=>restore(true),
+   adError:()=>restore(false)
+  });
+ }catch(error){restore(false)}
+}
+function requestMidgameAd(){
+ const ad=window.CrazyGames?.SDK?.ad;
+ if(!sdkReady||typeof ad?.requestAd!=="function")return;
+ setAdBusy(true,"Ad break · Your next delivery run is ready shortly.");
+ let settled=false;
+ const restore=()=>{
+  if(settled)return;
+  settled=true;
+  finishAdRequest();
+  // A midgame ad never grants a revive or any in-game reward.
+  state="over";
+  $("desc").textContent="Your delivery run is complete. Ready for another shift?";
+ };
+ try{
+  ad.requestAd("midgame",{
+   adStarted:()=>{adMuted=true;try{if(audio&&audio.state==="running")audio.suspend()}catch(e){}},
+   adFinished:restore,
+   adError:restore
+  });
+ }catch(error){restore()}
+}
+(async()=>{
+ try{
+  if(!window.CrazyGames?.SDK)return;
+  await window.CrazyGames.SDK.init();
+  sdkReady=true;
+  const sdk=window.CrazyGames.SDK;
+  const settings=sdk.game?.settings||{};
+  sdkMuted=!!settings.muteAudio;
+  if(typeof sdk.game?.addSettingsChangeListener==="function"){
+   sdk.game.addSettingsChangeListener(next=>{sdkMuted=!!next?.muteAudio;});
+  }
+  try{
+   const info=await sdk.user?.getSystemInfo?.();
+   deviceType=info?.device?.type||"desktop";
+   document.body.classList.toggle("mobile-device",deviceType==="mobile"||deviceType==="tablet");
+  }catch(e){}
+  if(state==="play")sdkStart();
+ }catch(e){}
+})();
+function say(t){toast.textContent=t;toast.classList.add("show");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("show"),950)}
+function syncCargo(){[...$("cargoBar").children].forEach((el,i)=>{el.style.background=cargo[i]===undefined?"#0b1430c9":COLORS[cargo[i]].hex;el.style.boxShadow=cargo[i]===undefined?"none":`0 0 12px ${COLORS[cargo[i]].hex}`})}
+function start(){$("adActions").style.display="none";$("play").onclick=start;score=0;hull=3;level=1;speed=260;road=0;spawn=.5;checkpoint=0;gate=null;gateSpawn=0;shake=0;boost=0;boostCooldown=0;combo=0;comboClock=0;lane=1;px=laneX(lane);objects=[];particles=[];cargo=[];syncCargo();state="play";overlay.style.display="none";$("pause").textContent="Ⅱ";scoreUI.textContent=fmt(score);hullUI.textContent="♥ ♥ ♥";sdkStart();beep(650,.12,"triangle")}
+function menu(title,body,button,help){$("adActions").style.display="none";state="menu";sdkStop();overlay.style.display="grid";$("desc").textContent=body;$("play").textContent=button;$("help").textContent=help;document.querySelector(".logo").innerHTML=title}
+function pause(){if(state==="play"){state="pause";sdkStop();overlay.style.display="grid";document.querySelector(".logo").innerHTML="SHIFT<br><span>PAUSED</span>";$("desc").textContent="Your delivery run is on hold. Your cargo and combo are safe.";$("play").textContent="RESUME SHIFT";$("help").textContent="Press P or the pause button to continue.";$("play").onclick=resume}else if(state==="pause")resume()}
+function resume(){state="play";overlay.style.display="none";$("play").onclick=start;last=performance.now();sdkStart()}
+function gameOver(){
+ if(state!=="play")return;
+ state="over";sdkStop();completedRuns++;
+ const isNewBest=score>best;
+ if(isNewBest){best=score;writeBest(best);bestUI.textContent=fmt(best)}
+ beep(115,.25,"sawtooth",.055);
+ menu("SHIFT<br><span>COMPLETE</span>",`Final score: ${Math.floor(score)}. You reached district level ${level}. ${isNewBest?"NEW PERSONAL BEST!":"Can you beat that run?"}`,"RUN IT BACK","Tip: keep cargo moving. Every successful delivery increases your combo multiplier.");
+ state="over";
+ $("play").onclick=start;
+ const actions=$("adActions");
+ const canRequestAds=sdkReady&&typeof window.CrazyGames?.SDK?.ad?.requestAd==="function";
+ actions.style.display="none";
+ if(canRequestAds&&completedRuns%2===1){
+  // Optional, user-initiated rewarded revive. A 500-credit purchase is offered too.
+  actions.style.display="flex";
+  $("watchRevive").style.display="block";
+  $("buyRevive").style.display="block";
+  $("watchRevive").disabled=false;$("buyRevive").disabled=false;
+  $("watchRevive").onclick=requestRewardedRevive;
+  $("buyRevive").onclick=()=>{
+   if(state!=="over"||adBusy)return;
+   if(shopData.credits<500){say("NEED 500 CREDITS TO REVIVE");return}
+   shopData.credits-=500;saveShop();updateShopBalance();revivePlayer("credits");
+  };
+ }else if(canRequestAds&&completedRuns%2===0){
+  // Midgame ads are requested only at this natural end-of-run break.
+  $("desc").textContent+=" An ad break may play before your next shift.";
+  setTimeout(()=>{if(state==="over"&&!adBusy)requestMidgameAd()},500);
+ }
+}
+function move(d){if(state!=="play")return;let n=Math.max(0,Math.min(2,lane+d));if(n!==lane){lane=n;beep(260+n*65,.045,"square",.016)}}
+function useBoost(){if(state!=="play"||boostCooldown>0)return;boost=1.25+shopData.boostLevel*.25;boostCooldown=5;beep(900,.16,"sawtooth",.04);say("TURBO DELIVERY!")}
+function bind(id,fn){$(id).addEventListener("pointerdown",e=>{e.preventDefault();fn()})}
+bind("left",()=>move(-1));bind("right",()=>move(1));bind("boost",useBoost);
+$("play").onclick=start;$("pause").onclick=pause;$("shopOpen").onclick=openShop;$("shopBack").onclick=closeShop;$("shopGrid").addEventListener("click",e=>{const button=e.target.closest("button[data-skin],button[data-upgrade]");if(button)shopPurchase(button)});
+$("sound").onclick=()=>{sound=!sound;$("sound").textContent=sound?"♫":"×";if(sound)beep(500,.05)};
+addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowleft","arrowright"," ","a","d"].includes(k))e.preventDefault();if(k==="arrowleft"||k==="a")move(-1);if(k==="arrowright"||k==="d")move(1);if(k===" ")useBoost();if(k==="p")pause();if(k==="Escape"&&state==="shop")closeShop()});
+function particle(x,y,col,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*190;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.6,max:1,col,r:2+Math.random()*3})}}
+function spawnObject(){
+ // Keep hazards less frequent than rewards and avoid stacking objects in the
+ // same lane at nearly the same distance, which creates unavoidable collisions.
+ let r=Math.random(),type=r<.49?"parcel":r<.69?"barrier":r<.88?"coin":"battery";
+ let available=[0,1,2].filter(ln=>!objects.some(o=>o.lane===ln&&o.y<115));
+ let ln=available.length?available[Math.floor(Math.random()*available.length)]:Math.floor(Math.random()*3);
+ let color=Math.floor(Math.random()*COLORS.length);
+ objects.push({type,lane:ln,x:laneXAt(ln,-45),y:-45,color,rot:Math.random()*6});
+}
+function spawnGate(){let target=cargo.length?cargo[0]:Math.floor(Math.random()*COLORS.length);let lanes=[0,1,2],correct=Math.floor(Math.random()*3);let choices=Array.from({length:3},(_,i)=>COLORS[(target+i+1)%4].hex);choices[correct]=COLORS[target].hex;gate={y:-90,target,correct,choices,done:false};}
+function damage(){hull--;hullUI.textContent="♥ ".repeat(hull).trim()||"—";shake=12;particle(px,py,"#ff5ca8",20);beep(130,.2,"sawtooth",.05);if(hull<=0)gameOver();else say("HULL HIT!")}
+function update(dt){if(state!=="play")return;let turbo=boost>0;speed=Math.min(500,speed+dt*5);if(turbo)boost=Math.max(0,boost-dt);if(boostCooldown>0)boostCooldown-=dt;let actual=speed*(turbo?1.45:1);road=(road+actual*dt)%90;px+=(laneX(lane)-px)*Math.min(1,dt*14);
+spawn-=dt;if(spawn<=0){spawnObject();spawn=Math.max(.38,.92-score/2600)*(Math.random()*.45+.8)}
+score+=dt*(turbo?15:8);level=1+Math.floor(score/900);
+if(!gate&&score-checkpoint>=500){spawnGate();checkpoint=score}
+for(let i=objects.length-1;i>=0;i--){let o=objects[i];o.y+=actual*dt;o.x=laneXAt(o.lane,o.y);o.rot+=dt*2;if(!o.hit&&o.lane===lane&&Math.abs(o.y-py)<34){o.hit=true;
+if(o.type==="parcel"){
+ if(cargo.length<3){
+  cargo.push(o.color);syncCargo();particle(o.x,o.y,COLORS[o.color].hex,14);
+  say(`${COLORS[o.color].n} PARCEL LOADED`);beep(650+o.color*100,.08,"triangle");
+  // Only successfully collected parcels are removed from the road.
+  objects.splice(i,1);continue;
+ }else{
+  // Cargo is full: leave this parcel visible on the road and let it pass by.
+  // The hit flag prevents repeated pickup attempts while the van overlaps it.
+  say("CARGO FULL · PARCEL LEFT ON ROAD");beep(450,.05);
+ }
+}
+else if(o.type==="coin"){
+ score+=100;addCredits(25);particle(o.x,o.y,"#ffd76a",12);
+ say("+100 SCORE · +25 CREDITS");beep(850,.06);
+ // A collected coin disappears immediately, just like a successfully collected parcel.
+ objects.splice(i,1);continue;
+}
+else if(o.type==="battery"){boostCooldown=Math.max(0,boostCooldown-3);score+=50;particle(o.x,o.y,"#54f4e8",15);say("BOOST CHARGED");beep(980,.1)}
+else if(!turbo){damage();if(state!=="play")return}else{score+=75;particle(o.x,o.y,"#54f4e8",12)}
+}if(o.y>h+60)objects.splice(i,1)}
+if(gate){gate.y+=actual*dt;if(!gate.done&&gate.y>py-12){gate.done=true;if(lane===gate.correct){if(cargo.length) cargo.shift();score+=250+combo*50;combo++;comboClock=3;syncCargo();particle(px,py,COLORS[gate.target].hex,28);say(`PERFECT DELIVERY +${250+combo*50}`);beep(700+combo*70,.15,"triangle")}else{combo=0;damage();say("WRONG DISTRICT!")} }
+if(gate.y>h+100)gate=null}
+if(comboClock>0){comboClock-=dt;if(comboClock<=0)combo=0}
+for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.12,dt);p.vy*=Math.pow(.12,dt);p.life-=dt;if(p.life<=0)particles.splice(i,1)}
+shake=Math.max(0,shake-dt*35);scoreUI.textContent=fmt(score)}
+function rr(x,y,a,b,r){c.beginPath();c.roundRect(x,y,a,b,r)}
+function drawRoad(){
+ const hz=h*.13, bottom=h*1.04;
+ // Distant skyline and atmospheric glow.
+ let sky=c.createLinearGradient(0,0,0,hz+90);
+ sky.addColorStop(0,"#172b4b");sky.addColorStop(1,"#263d59");
+ c.fillStyle=sky;c.fillRect(0,0,w,hz+90);
+ c.fillStyle="#8ce9df";c.globalAlpha=.09;c.beginPath();c.arc(w*.77,hz*.5,Math.min(w,h)*.16,0,Math.PI*2);c.fill();c.globalAlpha=1;
+ // Skyline silhouettes.
+ for(let i=0;i<buildings.length;i++){
+  const b=buildings[i],side=b.side;
+  b.y+=Math.max(0.45,1.0+speed*.001);
+  if(b.y>h+100)b.y=-110;
+  let bw=w*.075, bx=side? w*.86:w*.035;
+  c.fillStyle=i%3===0?"#304866":"#223a57";
+  c.fillRect(bx,b.y,bw,b.ht+18);
+  c.fillStyle="#78a8b8";c.globalAlpha=.28;
+  for(let yy=10;yy<b.ht;yy+=15)for(let xx=8;xx<bw-6;xx+=14){
+   c.fillRect(bx+xx,b.y+yy,5,6);
+  }
+  c.globalAlpha=1;
+  c.fillStyle="#12243b";c.fillRect(bx-3,b.y-5,bw+6,7);
+ }
+ // Road shoulder, road plane and subtle lane lighting.
+ c.fillStyle="#182d43";c.beginPath();c.moveTo(w*.19,hz);c.lineTo(w*.81,hz);c.lineTo(w*1.02,bottom);c.lineTo(-w*.02,bottom);c.closePath();c.fill();
+ let roadGrad=c.createLinearGradient(0,hz,0,h);
+ roadGrad.addColorStop(0,"#34485b");roadGrad.addColorStop(.5,"#25384a");roadGrad.addColorStop(1,"#1b2b3b");
+ c.fillStyle=roadGrad;c.beginPath();c.moveTo(w*.205,hz);c.lineTo(w*.795,hz);c.lineTo(w*.98,bottom);c.lineTo(w*.02,bottom);c.closePath();c.fill();
+ // Outer edge stripes.
+ c.strokeStyle="#8ca8b8";c.globalAlpha=.48;c.lineWidth=3;
+ c.beginPath();c.moveTo(w*.205,hz);c.lineTo(w*.02,bottom);c.moveTo(w*.795,hz);c.lineTo(w*.98,bottom);c.stroke();c.globalAlpha=1;
+ // Three lane surfaces.
+ for(let j=0;j<3;j++){
+  const topX=w*(.205+j*.197), botX=w*(.02+j*.32);
+  c.fillStyle=j===lane?"#9ce9dd0b":"#ffffff05";
+  c.beginPath();c.moveTo(topX,hz);c.lineTo(topX+w*.197,hz);c.lineTo(botX+w*.32,bottom);c.lineTo(botX,bottom);c.closePath();c.fill();
+ }
+ c.setLineDash([25,24]);c.lineDashOffset=-road;
+ for(let j=1;j<=2;j++){
+  c.strokeStyle="#b7c9d0";c.globalAlpha=.38;c.lineWidth=2;
+  c.beginPath();c.moveTo(w*(.205+j*.197),hz);c.lineTo(w*(.02+j*.32),bottom);c.stroke();
+ }
+ c.setLineDash([]);c.globalAlpha=1;
+ // Road studs make motion and perspective easier to read.
+ for(let i=0;i<9;i++){
+  let yy=((i*75+road*1.5)%(h+80))-30;
+  let t=(yy-hz)/(h-hz), spread=w*(.2+.3*t);
+  c.fillStyle="#c8e5e8";c.globalAlpha=.14+t*.2;
+  c.fillRect(w*.5-spread,yy,3+t*2,2+t*2);c.fillRect(w*.5+spread,yy,3+t*2,2+t*2);
+ }
+ c.globalAlpha=1;
+}
+function drawPlayer(){
+ c.save();c.translate(px,py);
+ // soft ground shadow
+ c.fillStyle="#02081288";c.beginPath();c.ellipse(0,19,24,10,0,0,Math.PI*2);c.fill();
+ // wheels
+ c.fillStyle="#08111d";rr(-20,-13,7,25,3);c.fill();rr(13,-13,7,25,3);c.fill();
+ // courier van silhouette
+ const skin=SHOP_SKINS.find(item=>item.id===shopData.equipped)||SHOP_SKINS[0];
+ c.shadowColor=skin.color[1];c.shadowBlur=boost>0?30:13;
+ let body=c.createLinearGradient(-18,-26,18,25);
+ body.addColorStop(0,skin.color[0]);body.addColorStop(.45,skin.color[1]);body.addColorStop(1,skin.color[2]);
+ c.fillStyle=body;rr(-17,-27,34,53,10);c.fill();c.shadowBlur=0;
+ c.fillStyle="#18364b";rr(-12,-19,24,17,6);c.fill();
+ c.fillStyle="#d9fff7";rr(-9,-16,18,10,3);c.fill();
+ c.fillStyle="#ffdf83";rr(-13,15,7,5,2);c.fill();rr(6,15,7,5,2);c.fill();
+ c.fillStyle="#18364b";rr(-10,0,20,10,4);c.fill();
+ c.fillStyle="#fff";c.font="900 7px system-ui";c.textAlign="center";c.fillText("PP",0,7);
+ c.fillStyle="#f8ffff";c.fillRect(-13,-30,7,3);c.fillRect(6,-30,7,3);
+ if(boost>0){
+  let flame=22+Math.sin(ambient*22)*7;
+  c.globalAlpha=.85;c.fillStyle="#72f6e8";
+  c.beginPath();c.moveTo(-8,25);c.lineTo(0,25+flame);c.lineTo(8,25);c.closePath();c.fill();
+  c.fillStyle="#fff1a8";c.beginPath();c.moveTo(-3,25);c.lineTo(0,flame+14);c.lineTo(3,25);c.fill();
+ }
+ c.restore();
+}
+function drawObj(o){
+ c.save();c.translate(o.x,o.y);let pulse=1+Math.sin(ambient*5+o.rot)*.05;c.scale(pulse,pulse);
+ if(o.type==="parcel"){
+  let col=COLORS[o.color].hex;c.shadowColor=col;c.shadowBlur=15;
+  c.fillStyle="#091728";rr(-18,-17,36,34,8);c.fill();c.shadowBlur=0;
+  c.fillStyle=col;rr(-15,-15,30,30,6);c.fill();
+  c.fillStyle="#ffffffa8";c.fillRect(-3,-15,6,30);c.fillRect(-15,-3,30,6);
+  c.strokeStyle="#ffffff88";c.lineWidth=1;c.stroke();
+ }else if(o.type==="barrier"){
+  c.shadowColor="#ff779d";c.shadowBlur=13;c.fillStyle="#ff779d";rr(-20,-14,40,28,8);c.fill();c.shadowBlur=0;
+  c.fillStyle="#ffe9ee";for(let x=-12;x<=8;x+=12){c.save();c.translate(x,0);c.rotate(-.55);c.fillRect(-3,-10,6,20);c.restore()}
+  c.fillStyle="#9a3458";rr(-20,9,40,5,2);c.fill();
+ }else if(o.type==="coin"){
+  c.shadowColor="#ffd477";c.shadowBlur=16;c.fillStyle="#ffcf59";c.beginPath();c.arc(0,0,15,0,Math.PI*2);c.fill();c.shadowBlur=0;
+  c.strokeStyle="#fff2b9";c.lineWidth=2;c.beginPath();c.arc(0,0,10,0,Math.PI*2);c.stroke();
+  c.fillStyle="#7a5319";c.font="900 15px system-ui";c.textAlign="center";c.fillText("¢",0,5);
+ }else{
+  c.shadowColor="#74f6e6";c.shadowBlur=16;c.fillStyle="#72f3e3";rr(-14,-17,28,34,8);c.fill();c.shadowBlur=0;
+  c.fillStyle="#124452";c.font="900 20px system-ui";c.textAlign="center";c.fillText("ϟ",0,7);
+ }
+ c.restore();
+}
+function drawGate(){
+ if(!gate)return;let y=gate.y,geom=roadGeometryAt(y),top=roadGeometryAt(y-48),bottom=roadGeometryAt(y+48);
+ c.save();
+ // The gate backdrop is a road-aligned trapezoid rather than a flat banner.
+ c.fillStyle="#071321bb";c.beginPath();c.moveTo(top.left,y-48);c.lineTo(top.left+top.laneWidth*3,y-48);c.lineTo(bottom.left+bottom.laneWidth*3,y+48);c.lineTo(bottom.left,y+48);c.closePath();c.fill();
+ c.strokeStyle="#d9eaff55";c.lineWidth=1;c.stroke();
+ for(let i=0;i<3;i++){
+  let x=geom.center(i),col=gate.choices[i],boxW=geom.laneWidth*.72;
+  c.save();c.shadowColor=col;c.shadowBlur=gate.done?3:12;
+  c.fillStyle=col+"20";rr(x-boxW/2,y-25,boxW,56,12);c.fill();
+  c.strokeStyle=col;c.lineWidth=3;c.stroke();c.shadowBlur=0;
+  c.fillStyle=col;c.font="900 9px system-ui";c.textAlign="center";
+  c.fillText(i===gate.correct?"MATCH":"ROUTE",x,y+7);
+  c.restore();
+ }
+ c.fillStyle="#f3fbff";c.font="900 11px system-ui";c.textAlign="center";
+ c.fillText("DISTRICT DROP  •  MATCH THE FRONT PARCEL",w/2,y-34);
+ c.restore();
+}
+function draw(){
+ ambient+=1/60;
+ c.save();if(shake)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,"#1b3150");g.addColorStop(1,"#091321");c.fillStyle=g;c.fillRect(0,0,w,h);
+ for(let s of stars){c.globalAlpha=s.a;c.fillStyle="#d3e8ff";c.fillRect(s.x,s.y,s.s,s.s)}c.globalAlpha=1;
+ drawRoad();objects.forEach(drawObj);drawGate();
+ particles.forEach(p=>{c.globalAlpha=Math.max(0,p.life/p.max);c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill()});
+ c.globalAlpha=1;drawPlayer();
+ if(state==="play"){
+  c.textAlign="center";c.font="900 12px system-ui";c.fillStyle="#e0f2f4";
+  c.fillText(`DISTRICT ${String(level).padStart(2,"0")}   •   ${combo?`DELIVERY STREAK ×${combo}`:"BUILD YOUR STREAK"}`,w/2,h*.13);
+  if(boostCooldown>0){
+   c.fillStyle="#071321aa";rr(w/2-56,h-25,112,8,4);c.fill();
+   c.fillStyle="#ffd477";rr(w/2-54,h-23,108*(1-boostCooldown/5),4,2);c.fill();
+   c.fillStyle="#d8e9f4";c.font="800 9px system-ui";c.fillText("BOOST",w/2,h-31);
+  }
+ }
+ c.restore();
+}
+function loop(t){let dt=Math.min(.035,(t-last)/1000||0);last=t;if(state==="play")update(dt);else if(state!=="pause")road=(road+45*dt)%90;draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+})();
+</script>
+<script src="game-enhancements.js" defer></script>
+</body>
+</html>

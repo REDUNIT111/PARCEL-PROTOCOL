@@ -1,0 +1,39 @@
+/* Parcel Protocol: Rush Hour — gameplay polish layer */
+:root{--pp-glow:rgba(113,247,232,.22);--pp-panel:rgba(8,20,39,.82)}
+#gameWrap{isolation:isolate;contain:layout paint;overscroll-behavior:none}
+#game{touch-action:pan-y;outline:none}
+#hud,.panel,#mobile,#cargoBar,#toast{will-change:transform}
+.chip{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.chip:hover{border-color:#8cefe477;box-shadow:0 9px 26px #0007,0 0 18px var(--pp-glow)}
+#score.score-pop{animation:pp-score-pop .24s ease-out}
+#hull.hull-hit{animation:pp-hull-hit .32s ease}
+#cargoBar .slot{transition:background .18s ease,box-shadow .18s ease,transform .18s ease}
+#cargoBar .slot:not([style*="none"]){transform:translateY(-1px)}
+.touch,#pause,#sound,.primary{ -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:filter .15s ease,transform .15s ease,border-color .15s ease}
+.touch:hover,#pause:hover,#sound:hover{filter:brightness(1.16);border-color:#d7faffaa}
+.touch:active,#pause:active,#sound:active{transform:translateY(2px) scale(.98)}
+.primary:focus-visible,.touch:focus-visible,#pause:focus-visible,#sound:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#toast{z-index:5;max-width:min(90%,460px);text-align:center;text-shadow:0 1px 2px #0008}
+#overlay{z-index:10;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.panel{max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
+#mobile{z-index:4}
+@keyframes pp-score-pop{0%{transform:scale(1)}45%{transform:scale(1.16);color:#baffaa}100%{transform:scale(1)}}
+@keyframes pp-hull-hit{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+@media(max-width:700px){
+ #hud{gap:6px}.hudGroup{gap:5px}.chip{min-width:55px;padding:7px 8px;border-radius:11px}
+ #pause,#sound{min-width:38px;min-height:38px;padding:7px 9px}
+ #cargoBar{top:calc(72px + env(safe-area-inset-top,0px));gap:5px;padding:6px 8px}
+ .slot{width:22px;height:22px}
+ #toast{top:25%;white-space:normal;width:max-content;max-width:88vw}
+ .touch{width:clamp(54px,17vw,68px);height:54px}
+ .touch.boost{width:clamp(78px,23vw,100px)}
+}
+@media(orientation:landscape) and (max-height:480px){
+ #gameWrap{min-height:0}.panel{padding:12px 20px;border-radius:18px}.logo{font-size:clamp(26px,6vh,42px)}
+ .desc{margin:8px auto;font-size:12px}.help{margin-top:7px;font-size:10px}
+ #mobile{bottom:max(7px,env(safe-area-inset-bottom,0px))}.touch{height:43px}
+ #cargoBar{top:62px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
